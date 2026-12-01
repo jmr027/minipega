@@ -1,1 +1,105 @@
-https://claude.ai/artifact/276QtNLHFLRUfvP8A6DyBe
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Caminhão Pega-Caixas</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#222;font-family:Arial;overflow:hidden}
+  #game{width:100vw;height:100vh;background:linear-gradient(#87CEEB,#c8f0ff);position:relative;overflow:hidden}
+  #score{position:absolute;top:10px;left:10px;font-size:22px;font-weight:bold;color:#fff;text-shadow:1px 1px 2px #000;z-index:10}
+  #lives{position:absolute;top:10px;right:10px;font-size:22px;z-index:10}
+  #truck{position:absolute;bottom:20px;left:50%;width:110px;height:70px;font-size:60px;transform:translateX(-50%);transition:left .1s;z-index:5}
+  .box{position:absolute;width:50px;height:50px;font-size:40px;text-align:center;z-index:4}
+  #btns{position:absolute;bottom:5px;width:100%;display:flex;justify-content:space-between;padding:0 15px;z-index:10}
+  button{width:80px;height:60px;font-size:30px;border-radius:15px;border:none;background:#ffcc00}
+  #start{position:absolute;inset:0;background:rgba(0,0,0,.7);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;gap:15px;z-index:20;text-align:center}
+  #start button{width:200px;height:60px;font-size:24px;background:#00c853;color:#fff}
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="score">Pontos: 0 | Recorde: 345</div>
+  <div id="lives">❤️❤️❤️❤️❤️</div>
+  <div id="truck">🚚</div>
+  <div id="btns">
+    <button onclick="mover(-40)">◀️</button>
+    <button onclick="mover(40)">▶️</button>
+  </div>
+  <div id="start">
+    <h1>🚚 CAMINHÃO<br>PEGA-CAIXAS 📦</h1>
+    <p>Pegue as caixas, desvie das bombas!</p>
+    <button onclick="comecar()">▶️ JOGAR</button>
+    <p>Gire o celular na horizontal</p>
+  </div>
+</div>
+
+<script>
+let pontos=0, vidas=5, x=window.innerWidth/2, jogando=false, recorde=345;
+let truck=document.getElementById('truck');
+let game=document.getElementById('game');
+
+function mover(dx){
+  x+=dx;
+  if(x<30) x=30;
+  if(x>window.innerWidth-80) x=window.innerWidth-80;
+  truck.style.left=x+'px';
+}
+
+document.addEventListener('keydown', e=>{
+  if(e.key==='ArrowLeft') mover(-40);
+  if(e.key==='ArrowRight') mover(40);
+});
+
+// tocar e arrastar
+game.addEventListener('touchmove', e=>{
+  x=e.touches[0].clientX;
+  truck.style.left=x+'px';
+});
+
+function comecar(){
+  document.getElementById('start').style.display='none';
+  jogando=true; pontos=0; vidas=5;
+  atualizar();
+  setInterval(criarCaixa, 900);
+  setInterval(descer, 30);
+}
+
+function atualizar(){
+  document.getElementById('score').innerText=`Pontos: ${pontos} | Recorde: ${recorde}`;
+  document.getElementById('lives').innerText='❤️'.repeat(vidas);
+}
+
+function criarCaixa(){
+  if(!jogando) return;
+  let b=document.createElement('div');
+  let bomba=Math.random()<0.25;
+  b.className='box';
+  b.innerText=bomba?'💣':'📦';
+  b.dataset.bomba=bomba;
+  b.style.left=Math.random()*(window.innerWidth-50)+'px';
+  b.style.top='-50px';
+  game.appendChild(b);
+}
+
+function descer(){
+  if(!jogando) return;
+  document.querySelectorAll('.box').forEach(b=>{
+    let top=parseInt(b.style.top)+5;
+    b.style.top=top+'px';
+    let truckRect=truck.getBoundingClientRect();
+    let boxRect=b.getBoundingClientRect();
+    if(boxRect.bottom>truckRect.top && boxRect.top<truckRect.bottom &&
+       boxRect.left<truckRect.right && boxRect.right>truckRect.left){
+      if(b.dataset.bomba==='true'){ vidas--; alert('BOOM! 💥 Perdeu 1 vida'); }
+      else{ pontos+=10; if(pontos>recorde) recorde=pontos; }
+      b.remove(); atualizar();
+      if(vidas<=0){ jogando=false; alert('FIM DE JOGO! Pontos: '+pontos); location.reload(); }
+    }
+    if(top>window.innerHeight) b.remove();
+  });
+}
+</script>
+</body>
+</html>
