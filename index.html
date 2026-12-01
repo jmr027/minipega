@@ -1,1 +1,278 @@
 
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚛 Caminhão Pega Caixas</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(to bottom, #87CEEB 0%, #90EE90 70%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .placar {
+            background: #fff;
+            padding: 10px 30px;
+            border-radius: 10px;
+            font-size: 22px;
+            font-weight: bold;
+            color: #27ae60;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        canvas {
+            background: #5dade2;
+            border: 4px solid #2980b9;
+            border-radius: 8px;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+        }
+
+        .instrucoes {
+            margin-top: 15px;
+            background: rgba(255,255,255,0.8);
+            padding: 12px 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .instrucoes p {
+            margin: 5px 0;
+            color: #34495e;
+        }
+
+        button {
+            margin-top: 10px;
+            padding: 10px 25px;
+            font-size: 18px;
+            background: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #219653;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🚛 Caminhão Pega Caixas 📦</h1>
+    <div class="placar">Pontos: <span id="pontos">0</span></div>
+    <canvas id="tela" width="800" height="500"></canvas>
+    
+    <div class="instrucoes">
+        <p>⬅️ ➡️ Use as SETAS do teclado para mover o caminhão</p>
+        <p>📦 Pegue as caixas que caem para ganhar pontos!</p>
+        <button onclick="reiniciarJogo()">🔄 Recomeçar</button>
+    </div>
+
+    <script>
+        const tela = document.getElementById('tela');
+        const ctx = tela.getContext('2d');
+        const textoPontos = document.getElementById('pontos');
+
+        // Variáveis do jogo
+        let pontos = 0;
+        let jogoRodando = true;
+
+        // Caminhão
+        const caminhao = {
+            x: 360,
+            y: 420,
+            largura: 80,
+            altura: 50,
+            velocidade: 7
+        };
+
+        // Caixas
+        let caixas = [];
+        const velocidadeCaixa = 3;
+
+        // Teclas pressionadas
+        let teclaDireita = false;
+        let teclaEsquerda = false;
+
+        // Ouvintes de teclado
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') teclaDireita = true;
+            if (e.key === 'ArrowLeft') teclaEsquerda = true;
+        });
+
+        document.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowRight') teclaDireita = false;
+            if (e.key === 'ArrowLeft') teclaEsquerda = false;
+        });
+
+        // Criar nova caixa
+        function criarCaixa() {
+            const larguraCaixa = 35;
+            caixas.push({
+                x: Math.random() * (tela.width - larguraCaixa),
+                y: -larguraCaixa,
+                largura: larguraCaixa,
+                altura: larguraCaixa
+            });
+        }
+
+        // Desenhar caminhão
+        function desenharCaminhao() {
+            // Corpo do caminhão
+            ctx.fillStyle = '#e74c3c';
+            ctx.fillRect(caminhao.x + 20, caminhao.y, 60, 35);
+            
+            // Cabine
+            ctx.fillStyle = '#c0392b';
+            ctx.fillRect(caminhao.x, caminhao.y + 10, 25, 25);
+            
+            // Janela
+            ctx.fillStyle = '#aed6f1';
+            ctx.fillRect(caminhao.x + 5, caminhao.y + 15, 15, 12);
+            
+            // Rodas
+            ctx.fillStyle = '#2c3e50';
+            ctx.beginPath();
+            ctx.arc(caminhao.x + 12, caminhao.y + 45, 8, 0, Math.PI * 2);
+            ctx.arc(caminhao.x + 40, caminhao.y + 45, 8, 0, Math.PI * 2);
+            ctx.arc(caminhao.x + 70, caminhao.y + 45, 8, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Desenhar caixa
+        function desenharCaixa(caixa) {
+            ctx.fillStyle = '#f39c12';
+            ctx.fillRect(caixa.x, caixa.y, caixa.largura, caixa.altura);
+            // Detalhe da caixa
+            ctx.strokeStyle = '#d68910';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(caixa.x, caixa.y, caixa.largura, caixa.altura);
+            ctx.beginPath();
+            ctx.moveTo(caixa.x, caixa.y + caixa.altura/2);
+            ctx.lineTo(caixa.x + caixa.largura, caixa.y + caixa.altura/2);
+            ctx.stroke();
+        }
+
+        // Desenhar chão
+        function desenharChao() {
+            ctx.fillStyle = '#27ae60';
+            ctx.fillRect(0, 470, tela.width, 30);
+            
+            // Estrada
+            ctx.fillStyle = '#7f8c8d';
+            ctx.fillRect(0, 455, tela.width, 15);
+            
+            // Linhas da estrada
+            ctx.fillStyle = '#f1c40f';
+            for (let i = 0; i < tela.width; i += 60) {
+                ctx.fillRect(i, 460, 30, 4);
+            }
+        }
+
+        // Atualizar posição do caminhão
+        function atualizarCaminhao() {
+            if (teclaDireita && caminhao.x + caminhao.largura < tela.width) {
+                caminhao.x += caminhao.velocidade;
+            }
+            if (teclaEsquerda && caminhao.x > 0) {
+                caminhao.x -= caminhao.velocidade;
+            }
+        }
+
+        // Atualizar caixas
+        function atualizarCaixas() {
+            for (let i = caixas.length - 1; i >= 0; i--) {
+                const caixa = caixas[i];
+                caixa.y += velocidadeCaixa;
+
+                // Colisão com o caminhão
+                if (
+                    caixa.y + caixa.altura >= caminhao.y &&
+                    caixa.y <= caminhao.y + caminhao.altura &&
+                    caixa.x + caixa.largura >= caminhao.x &&
+                    caixa.x <= caminhao.x + caminhao.largura
+                ) {
+                    pontos++;
+                    textoPontos.textContent = pontos;
+                    caixas.splice(i, 1);
+                    continue;
+                }
+
+                // Caixa passou da tela
+                if (caixa.y > tela.height) {
+                    caixas.splice(i, 1);
+                }
+            }
+        }
+
+        // Verificar colisão
+        function verificarColisao(rect1, rect2) {
+            return (
+                rect1.x < rect2.x + rect2.largura &&
+                rect1.x + rect1.largura > rect2.x &&
+                rect1.y < rect2.y + rect2.altura &&
+                rect1.y + rect1.altura > rect2.y
+            );
+        }
+
+        // Limpar tela
+        function limparTela() {
+            ctx.clearRect(0, 0, tela.width, tela.height);
+        }
+
+        // Loop principal do jogo
+        function loopJogo() {
+            if (!jogoRodando) return;
+
+            limparTela();
+            desenharChao();
+            atualizarCaminhao();
+            atualizarCaixas();
+            
+            desenharCaminhao();
+            caixas.forEach(desenharCaixa);
+
+            requestAnimationFrame(loopJogo);
+        }
+
+        // Criar caixas periodicamente
+        setInterval(() => {
+            if (jogoRodando) criarCaixa();
+        }, 1000);
+
+        // Reiniciar jogo
+        function reiniciarJogo() {
+            pontos = 0;
+            textoPontos.textContent = 0;
+            caixas = [];
+            caminhao.x = 360;
+            jogoRodando = true;
+            loopJogo();
+        }
+
+        // Iniciar o jogo
+        loopJogo();
+    </script>
+</body>
+</html>
